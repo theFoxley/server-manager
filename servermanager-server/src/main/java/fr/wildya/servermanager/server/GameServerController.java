@@ -1,0 +1,49 @@
+package fr.wildya.servermanager.server;
+
+import fr.wildya.servermanager.common.IServerManagerController;
+import fr.wildya.servermanager.common.ServerIdentity;
+import fr.wildya.servermanager.common.commands.HostGameCommand;
+import fr.wildya.servermanager.common.gameserver.GameServer;
+import jakarta.annotation.Nonnull;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Collection;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+
+@RestController
+@RequestMapping("/api/servers")
+public class GameServerController implements IServerManagerController {
+
+    @Nonnull
+    private final GameServerService gameServerService;
+
+    public GameServerController(@Nonnull @Autowired GameServerService gameServerService) {
+        this.gameServerService = gameServerService;
+    }
+
+    @Nonnull
+    @GetMapping
+    public Collection<GameServer> getAllGameServers() {
+        return gameServerService.getAllGameServer();
+    }
+
+    @Nonnull
+    @GetMapping("/{serverIdentity}")
+    public Optional<GameServer> getGameServer(@Nonnull @PathVariable("serverIdentity") final ServerIdentity serverIdentity) {
+        return gameServerService.getGameServer(serverIdentity);
+    }
+
+    @DeleteMapping("/{serverIdentity}")
+    public ResponseEntity<GameServer> unregisterGameServer(@Nonnull @PathVariable("serverIdentity") final ServerIdentity serverIdentity) {
+        final Optional<GameServer> optionalGameServer = gameServerService.unregisterGameServer(serverIdentity);
+        return ResponseEntity.of(optionalGameServer);
+    }
+
+    @PostMapping
+    public CompletableFuture<ServerIdentity> startNewGameServer(@Nonnull @RequestBody final HostGameCommand hostGameRequest) {
+        return gameServerService.startNewServer(hostGameRequest);
+    }
+}
