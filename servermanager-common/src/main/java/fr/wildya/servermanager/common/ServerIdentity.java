@@ -19,7 +19,7 @@ public record ServerIdentity(@Nonnull String imageName, int numberIdentifier) {
 
     @Nonnull
     public static ServerIdentity fromString(@Nonnull final String serverIdentity) throws IllegalArgumentException {
-        final String namePartOfStringId = serverIdentity.replaceFirst("[0-9]+", "");
+        final String namePartOfStringId = serverIdentity.replaceFirst("\\d+", "");
         final String numberPartOfStringId = serverIdentity.replaceFirst("[a-zA-Z]+", "");
         if (namePartOfStringId.length() + numberPartOfStringId.length() != serverIdentity.length()) {
             throw new IllegalArgumentException(serverIdentity + " is not in format XXXYYY with XXX being a game constname and YYY a number");

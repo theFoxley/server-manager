@@ -1,4 +1,4 @@
-package fr.wildya.servermanager.server;
+package fr.wildya.servermanager.server.gameserver;
 
 import fr.wildya.servermanager.common.IServerManagerController;
 import fr.wildya.servermanager.common.ServerIdentity;
@@ -14,13 +14,14 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 @RestController
-@RequestMapping("/api/servers")
+@RequestMapping("/servers")
 public class GameServerController implements IServerManagerController {
 
     @Nonnull
     private final GameServerService gameServerService;
 
-    public GameServerController(@Nonnull @Autowired GameServerService gameServerService) {
+    @Autowired
+    public GameServerController(@Nonnull final GameServerService gameServerService) {
         this.gameServerService = gameServerService;
     }
 

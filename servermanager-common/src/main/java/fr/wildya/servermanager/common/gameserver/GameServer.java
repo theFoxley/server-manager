@@ -2,12 +2,11 @@ package fr.wildya.servermanager.common.gameserver;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import fr.wildya.servermanager.common.ServerIdentity;
+import fr.wildya.utils.common.player.UUIDWithName;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
-
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -17,13 +16,23 @@ public class GameServer {
     @JsonProperty("serverIdentity")
     private final ServerIdentity serverIdentity;
 
+    /**
+     * Status of the game
+     */
     @Nonnull
     @JsonProperty("gameServerStatus")
     private EnumGameServerStatus gameServerStatus = EnumGameServerStatus.UNKNOWN;
 
+    /**
+     * Name of the map that is currently played by this game
+     */
     @Nullable
-    @JsonProperty("hostPlayer")
-    private final UUID minecraftId;
+    @JsonProperty("mapName")
+    private String mapName;
+
+    @Nullable
+    @JsonProperty("hostUUIDWithName")
+    private final UUIDWithName hostUuidWithName;
 
     @JsonProperty("currentPlayer")
     private int currentPlayer = 0;
@@ -31,8 +40,11 @@ public class GameServer {
     @JsonProperty("maxPlayer")
     private int maxPlayer = 0;
 
-    public GameServer(@Nonnull final ServerIdentity serverIdentity, @Nullable final UUID minecraftId) {
+    @JsonProperty("teamList")
+    private TeamWithPlayer[] teamWithPlayer;
+
+    public GameServer(@Nonnull final ServerIdentity serverIdentity, @Nullable final UUIDWithName hostUuidWithName) {
         this.serverIdentity = serverIdentity;
-        this.minecraftId = minecraftId;
+        this.hostUuidWithName = hostUuidWithName;
     }
 }

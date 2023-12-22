@@ -1,4 +1,4 @@
-package fr.wildya.servermanager.server;
+package fr.wildya.servermanager.server.gameserver;
 
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.command.CreateContainerResponse;
@@ -9,6 +9,8 @@ import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.commands.HostGameCommand;
 import fr.wildya.servermanager.common.gameserver.EnumGameServerStatus;
 import fr.wildya.servermanager.common.gameserver.GameServer;
+import fr.wildya.servermanager.server.configurations.DockerConfiguration;
+import fr.wildya.utils.common.player.UUIDWithName;
 import jakarta.annotation.Nonnull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,15 +28,14 @@ public class GameServerService {
     @Nonnull
     public static final String SERVER_ID_ENVIRONMENT_VARIABLE = "SERVER_ID";
 
-    // TODO make configurable
-    @Nonnull
-    public static final String WILDYA_NETWORK = "wildyaNetwork";
-
     @Nonnull
     private final Logger gameServerServiceLogger = LoggerFactory.getLogger(GameServerService.class);
 
     @Nonnull
     private final DockerClient dockerClient;
+
+    @Nonnull
+    private final DockerConfiguration dockerConfiguration;
 
     @Nonnull
     private final AtomicInteger identifierInteger = new AtomicInteger(1);
@@ -43,32 +44,34 @@ public class GameServerService {
     private final Map<ServerIdentity, GameServer> serverIdentityGameServerMap = new ConcurrentHashMap<>();
 
     @Nonnull
-    private final Map<UUID, ServerIdentity> hostGameServerMap = new ConcurrentHashMap<>();
+    private final Map<UUID, ServerIdentity> hostIdGameServerMap = new ConcurrentHashMap<>();
 
     @Autowired
-    public GameServerService(@Nonnull final DockerClient dockerClient) {
+    public GameServerService(@Nonnull final DockerClient dockerClient, @Nonnull final DockerConfiguration dockerConfiguration) {
         this.dockerClient = dockerClient;
+        this.dockerConfiguration = dockerConfiguration;
     }
 
     public void registerGameServer(@Nonnull final GameServer gameServer) {
         serverIdentityGameServerMap.put(gameServer.getServerIdentity(), gameServer);
-        final UUID minecraftId = gameServer.getMinecraftId();
-        if (minecraftId != null) {
-            hostGameServerMap.put(minecraftId, gameServer.getServerIdentity());
+        final UUIDWithName hostUuidWithName = gameServer.getHostUuidWithName();
+        if (hostUuidWithName != null) {
+            hostIdGameServerMap.put(hostUuidWithName.minecraftId(), gameServer.getServerIdentity());
         }
     }
 
     @Nonnull
     public Optional<GameServer> unregisterGameServer(@Nonnull final ServerIdentity serverIdentity) {
         final GameServer remove = serverIdentityGameServerMap.remove(serverIdentity);
-        if (remove != null && remove.getMinecraftId() != null) {
-            hostGameServerMap.remove(remove.getMinecraftId());
+        if (remove != null && remove.getHostUuidWithName() != null) {
+            hostIdGameServerMap.remove(remove.getHostUuidWithName().minecraftId());
         }
         return Optional.ofNullable(remove);
     }
 
-    public boolean hasGameHosted(@Nonnull final UUID minecraftId) {
-        return hostGameServerMap.containsKey(minecraftId);
+    @Nonnull
+    public Optional<ServerIdentity> getGameHost(@Nonnull final UUID minecraftId) {
+        return Optional.ofNullable(hostIdGameServerMap.get(minecraftId));
     }
 
     @Nonnull
@@ -113,15 +116,15 @@ public class GameServerService {
                     .withAttachStdin(false)
                     .withAttachStdout(false)
                     .withAttachStderr(false)
-                    .withHostConfig(HostConfig.newHostConfig().withNetworkMode(WILDYA_NETWORK).withAutoRemove(true))
+                    .withHostConfig(HostConfig.newHostConfig().withNetworkMode(dockerConfiguration.getDockerNetworkName()).withAutoRemove(true))
                     .exec();
 
             dockerClient.startContainerCmd(createContainerResponse.getId()).exec();
 
-            final GameServer gameServer = new GameServer(serverIdentity, serverRequestDTO.hostMinecraftId());
+            final GameServer gameServer = new GameServer(serverIdentity, serverRequestDTO.hostUUIDWithName());
             registerGameServer(gameServer);
 
-            gameServerServiceLogger.info("successfully started server container " + serverId);
+            gameServerServiceLogger.info("successfully started server container {}", serverId);
 
             return serverIdentity;
         });
@@ -129,10 +132,10 @@ public class GameServerService {
 
     @Nonnull
     public CompletableFuture<ServerIdentity> startNewServer(@Nonnull final HostGameCommand hostGameRequest) {
-        final String imageGameConstName = hostGameRequest.imageName();
+        final String imageGameConstName = hostGameRequest.gameImageName();
 
         return inspectImage(imageGameConstName).thenComposeAsync(inspectResponse -> createContainerFromInspectResponse(inspectResponse, hostGameRequest)).exceptionally(throwable -> {
-            gameServerServiceLogger.error("could not start container with image \"" + imageGameConstName + "\" : " + throwable.getMessage());
+            gameServerServiceLogger.error("could not start container with image \" {} \" : {}", imageGameConstName, throwable.getMessage());
             return null;
         });
     }

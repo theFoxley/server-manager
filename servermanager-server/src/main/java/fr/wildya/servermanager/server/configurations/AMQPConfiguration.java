@@ -1,6 +1,8 @@
 package fr.wildya.servermanager.server.configurations;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import fr.wildya.servermanager.common.configurations.AMQPConstants;
+import fr.wildya.servermanager.common.configurations.JacksonConfiguration;
 import jakarta.annotation.Nonnull;
 import org.springframework.amqp.core.AnonymousQueue;
 import org.springframework.amqp.core.BindingBuilder;
@@ -8,11 +10,21 @@ import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
+import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class AMQPConfiguration {
+
+    @Bean
+    @Nonnull
+    public Jackson2ObjectMapperBuilderCustomizer jsonCustomizer() {
+        return builder -> builder
+                .serializationInclusion(JsonInclude.Include.NON_NULL)
+                .serializers(new JacksonConfiguration.ServerIdentitySerializer())
+                .deserializers(new JacksonConfiguration.ServerIdentityDeserializer()).build();
+    }
 
     @Nonnull
     public static final String SERVER_CHANGED_QUEUE_BEAN_NAME = "serverChangedEventQueue";
