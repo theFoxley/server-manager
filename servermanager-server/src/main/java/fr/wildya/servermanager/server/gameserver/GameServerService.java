@@ -103,7 +103,7 @@ public class GameServerService {
         if (imageResponseId == null || repoTagList == null || repoTagList.isEmpty()) {
             throw new NotFoundException("");
         }
-        final String nameWithOptionalTagString = repoTagList.get(0);
+        final String nameWithOptionalTagString = repoTagList.getFirst();
         final int indexOf = nameWithOptionalTagString.indexOf(':');
 
         final ServerIdentity serverIdentity = new ServerIdentity(indexOf == -1 ? nameWithOptionalTagString : nameWithOptionalTagString.substring(0, indexOf), identifierInteger.incrementAndGet());
