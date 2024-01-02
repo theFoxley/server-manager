@@ -1,7 +1,7 @@
 package fr.wildya.servermanager.common.events;
 
 import fr.wildya.servermanager.common.ServerIdentity;
-import fr.wildya.servermanager.common.gameserver.EnumGameServerStatus;
+import fr.wildya.servermanager.common.game.server.EnumGameServerStatus;
 import jakarta.annotation.Nonnull;
 
 public record ServerStatusChangedEvent(@Nonnull ServerIdentity serverIdentity,

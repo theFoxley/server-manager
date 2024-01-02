@@ -3,7 +3,7 @@ package fr.wildya.servermanager.server.gameserver;
 import fr.wildya.servermanager.common.IServerManagerController;
 import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.commands.HostGameCommand;
-import fr.wildya.servermanager.common.gameserver.GameServer;
+import fr.wildya.servermanager.common.game.server.GameServer;
 import jakarta.annotation.Nonnull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;

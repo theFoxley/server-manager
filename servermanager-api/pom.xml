@@ -11,17 +11,10 @@
 
     <artifactId>servermanager-api</artifactId>
 
-    <properties>
-        <maven.compiler.source>17</maven.compiler.source>
-        <maven.compiler.target>17</maven.compiler.target>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    </properties>
-
     <dependencies>
         <dependency>
             <groupId>org.springframework.amqp</groupId>
             <artifactId>spring-rabbit</artifactId>
-            <version>3.0.6</version>
         </dependency>
         <dependency>
             <groupId>fr.wildya.wildya-servermanager</groupId>

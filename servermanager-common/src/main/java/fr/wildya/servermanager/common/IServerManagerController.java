@@ -1,6 +1,6 @@
 package fr.wildya.servermanager.common;
 
-import fr.wildya.servermanager.common.gameserver.GameServer;
+import fr.wildya.servermanager.common.game.server.GameServer;
 import jakarta.annotation.Nonnull;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

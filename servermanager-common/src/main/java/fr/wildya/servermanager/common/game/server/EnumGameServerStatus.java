@@ -1,4 +1,4 @@
-package fr.wildya.servermanager.common.gameserver;
+package fr.wildya.servermanager.common.game.server;
 
 import fr.wildya.servermanager.common.utils.IWithServerManagerCommonBundle;
 import jakarta.annotation.Nonnull;

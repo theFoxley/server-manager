@@ -1,4 +1,4 @@
-package fr.wildya.servermanager.common.gameserver;
+package fr.wildya.servermanager.common.game.server;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import fr.wildya.utils.common.EnumBundledColor;
