@@ -1,6 +1,7 @@
 package fr.wildya.servermanager.server.configurations;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import fr.wildya.servermanager.common.commands.ShutdownServerCommand;
 import fr.wildya.servermanager.common.configurations.AMQPConstants;
 import fr.wildya.servermanager.common.configurations.JacksonConfiguration;
 import jakarta.annotation.Nonnull;
@@ -22,15 +23,32 @@ public class AMQPConfiguration {
     public Jackson2ObjectMapperBuilderCustomizer jsonCustomizer() {
         return builder -> builder
                 .serializationInclusion(JsonInclude.Include.NON_NULL)
-                .serializers(new JacksonConfiguration.ServerIdentitySerializer())
-                .deserializers(new JacksonConfiguration.ServerIdentityDeserializer()).build();
+                .serializers(new JacksonConfiguration.ServerIdentitySerializer(), new JacksonConfiguration.GameServerChangedEventSerializer<>())
+                .deserializers(new JacksonConfiguration.ServerIdentityDeserializer(), new JacksonConfiguration.GameServerChangedEventDeserializer<>())
+                .build();
     }
 
     @Nonnull
     public static final String SERVER_CHANGED_QUEUE_BEAN_NAME = "serverChangedEventQueue";
 
+    @Nonnull
+    public static final String SERVER_STARTUP_QUEUE_BEAN_NAME = "serverStartupEventQueue";
+
+    @Nonnull
+    public static final String SERVER_SHUTDOWN_QUEUE_BEAN_NAME = "serverShutdownEventQueue";
+
     @Bean(SERVER_CHANGED_QUEUE_BEAN_NAME)
     public Queue serverChangedEventQueue() {
+        return new AnonymousQueue();
+    }
+
+    @Bean(SERVER_STARTUP_QUEUE_BEAN_NAME)
+    public Queue serverStartupEventQueue() {
+        return new AnonymousQueue();
+    }
+
+    @Bean(SERVER_SHUTDOWN_QUEUE_BEAN_NAME)
+    public Queue serverShutdownEventQueue() {
         return new AnonymousQueue();
     }
 
@@ -44,8 +62,13 @@ public class AMQPConfiguration {
         return new Declarables(
                 AMQPConstants.SERVER_START_COMMAND_QUEUE,
                 AMQPConstants.HOST_GAME_RESPONDED_EXCHANGE,
-                AMQPConstants.SERVER_STATUS_CHANGED_EXCHANGE,
-                BindingBuilder.bind(serverChangedEventQueue()).to(AMQPConstants.SERVER_STATUS_CHANGED_EXCHANGE)
+                ShutdownServerCommand.SHUTDOWN_SERVER_EXCHANGE,
+                AMQPConstants.SERVER_CHANGED_EXCHANGE,
+                AMQPConstants.SERVER_STARTUP_EXCHANGE,
+                AMQPConstants.SERVER_SHUTDOWN_EXCHANGE,
+                BindingBuilder.bind(serverChangedEventQueue()).to(AMQPConstants.SERVER_CHANGED_EXCHANGE),
+                BindingBuilder.bind(serverStartupEventQueue()).to(AMQPConstants.SERVER_STARTUP_EXCHANGE),
+                BindingBuilder.bind(serverShutdownEventQueue()).to(AMQPConstants.SERVER_SHUTDOWN_EXCHANGE)
         );
     }
 

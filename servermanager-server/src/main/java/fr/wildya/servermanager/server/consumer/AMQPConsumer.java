@@ -3,8 +3,11 @@ package fr.wildya.servermanager.server.consumer;
 import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.commands.HostGameCommand;
 import fr.wildya.servermanager.common.configurations.AMQPConstants;
-import fr.wildya.servermanager.common.events.ServerStatusChangedEvent;
+import fr.wildya.servermanager.common.events.GameServerChangedEvent;
+import fr.wildya.servermanager.common.events.GameServerShutdownEvent;
+import fr.wildya.servermanager.common.events.GameServerStartupEvent;
 import fr.wildya.servermanager.common.events.HostGameResponse;
+import fr.wildya.servermanager.common.game.server.GameServer;
 import fr.wildya.servermanager.server.configurations.AMQPConfiguration;
 import fr.wildya.servermanager.server.gameserver.GameServerService;
 import fr.wildya.utils.common.player.UUIDWithName;
@@ -48,7 +51,17 @@ public class AMQPConsumer {
     }
 
     @RabbitListener(queues = "#{" + AMQPConfiguration.SERVER_CHANGED_QUEUE_BEAN_NAME + ".name}")
-    public void serverStatusChangedEvent(@Nonnull final ServerStatusChangedEvent serverStatusChangedEvent) {
-        gameServerService.serverStatusChanged(serverStatusChangedEvent.serverIdentity(), serverStatusChangedEvent.serverStatus());
+    public <T> void serverStatusChangedEvent(@Nonnull final GameServerChangedEvent<T> gameServerChangedEvent) {
+        gameServerService.serverChanged(gameServerChangedEvent.serverIdentity(), gameServerChangedEvent.property(), gameServerChangedEvent.value());
+    }
+
+    @RabbitListener(queues = "#{" + AMQPConfiguration.SERVER_STARTUP_QUEUE_BEAN_NAME + ".name}")
+    public void serverStartupEvent(@Nonnull final GameServerStartupEvent serverStartupEvent) {
+        gameServerService.unregisterGameServer(serverStartupEvent.serverIdentity());
+    }
+
+    @RabbitListener(queues = "#{" + AMQPConfiguration.SERVER_SHUTDOWN_QUEUE_BEAN_NAME + ".name}")
+    public void serverShutdownEvent(@Nonnull final GameServerShutdownEvent serverShutdownEvent) {
+        gameServerService.registerGameServer(new GameServer(serverShutdownEvent.serverIdentity(), null));
     }
 }

@@ -1,0 +1,6 @@
+author: Wildya
+main: fr.wildya.servermanager.spigot.ServerManagerPlugin
+version: 1.0
+name: ServerManagerPlugin
+softdepend:
+  - KarhuAPI

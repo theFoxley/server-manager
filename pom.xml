@@ -12,6 +12,8 @@
         <module>servermanager-api</module>
         <module>servermanager-common</module>
         <module>servermanager-server</module>
+        <module>servermanager-spigot</module>
+        <module>servermanager-velocity</module>
     </modules>
 
     <properties>
@@ -21,13 +23,20 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
+    <repositories>
+        <repository>
+            <id>wildya-snapshots</id>
+            <url>http://mc.wildya.fr:8081/repository/wildya-snapshots/</url>
+        </repository>
+    </repositories>
+
     <dependencyManagement>
         <dependencies>
             <dependency>
                 <!-- Import dependency management from Spring Boot -->
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-dependencies</artifactId>
-                <version>3.2.1</version>
+                <version>3.3.5</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

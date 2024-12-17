@@ -7,13 +7,17 @@ import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.api.model.HostConfig;
 import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.commands.HostGameCommand;
-import fr.wildya.servermanager.common.game.server.EnumGameServerStatus;
+import fr.wildya.servermanager.common.commands.ShutdownServerCommand;
 import fr.wildya.servermanager.common.game.server.GameServer;
+import fr.wildya.servermanager.common.game.server.GameServerProperty;
 import fr.wildya.servermanager.server.configurations.DockerConfiguration;
+import fr.wildya.servermanager.server.configurations.ServerCountConfiguration;
 import fr.wildya.utils.common.player.UUIDWithName;
 import jakarta.annotation.Nonnull;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -26,9 +30,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class GameServerService {
 
     @Nonnull
-    public static final String SERVER_ID_ENVIRONMENT_VARIABLE = "SERVER_ID";
-
-    @Nonnull
     private final Logger gameServerServiceLogger = LoggerFactory.getLogger(GameServerService.class);
 
     @Nonnull
@@ -38,18 +39,33 @@ public class GameServerService {
     private final DockerConfiguration dockerConfiguration;
 
     @Nonnull
-    private final AtomicInteger identifierInteger = new AtomicInteger(1);
+    private final ServerCountConfiguration serverCountConfiguration;
+
+    @Nonnull
+    private final AtomicInteger identifierInteger = new AtomicInteger(0);
 
     @Nonnull
     private final Map<ServerIdentity, GameServer> serverIdentityGameServerMap = new ConcurrentHashMap<>();
 
     @Nonnull
     private final Map<UUID, ServerIdentity> hostIdGameServerMap = new ConcurrentHashMap<>();
+    private final RabbitTemplate rabbitTemplate;
 
     @Autowired
-    public GameServerService(@Nonnull final DockerClient dockerClient, @Nonnull final DockerConfiguration dockerConfiguration) {
-        this.dockerClient = dockerClient;
-        this.dockerConfiguration = dockerConfiguration;
+    public GameServerService(@Nonnull final DockerClient dockerClient,
+                             @Nonnull final DockerConfiguration dockerConfiguration,
+                             @Nonnull final ServerCountConfiguration serverCountConfiguration,
+                             @Nonnull final RabbitTemplate rabbitTemplate) {
+        this.dockerClient = Objects.requireNonNull(dockerClient);
+        this.dockerConfiguration = Objects.requireNonNull(dockerConfiguration);
+        this.serverCountConfiguration = Objects.requireNonNull(serverCountConfiguration);
+
+        for (Map.Entry<String, Integer> stringIntegerEntry : serverCountConfiguration.getServerCountMap().entrySet()) {
+            for (int i = 0; i < stringIntegerEntry.getValue(); i++) {
+                startNewServer(new HostGameCommand(null, stringIntegerEntry.getKey()));
+            }
+        }
+        this.rabbitTemplate = Objects.requireNonNull(rabbitTemplate);
     }
 
     public void registerGameServer(@Nonnull final GameServer gameServer) {
@@ -84,11 +100,8 @@ public class GameServerService {
         return Optional.ofNullable(serverIdentityGameServerMap.get(serverIdentity));
     }
 
-    public void serverStatusChanged(@Nonnull final ServerIdentity serverIdentity, @Nonnull final EnumGameServerStatus gameServerStatus) {
-        getGameServer(serverIdentity).ifPresent(gameServer -> gameServer.setGameServerStatus(gameServerStatus));
-        if (gameServerStatus == EnumGameServerStatus.SHUTTING_DOWN) {
-            serverIdentityGameServerMap.remove(serverIdentity);
-        }
+    public <T> void serverChanged(@Nonnull final ServerIdentity serverIdentity, @Nonnull final GameServerProperty<T> property, @Nonnull final T value) {
+        getGameServer(serverIdentity).ifPresent(gameServer -> property.setProperty(gameServer, value));
     }
 
     @Nonnull
@@ -110,9 +123,12 @@ public class GameServerService {
         final String serverId = serverIdentity.getServerId();
 
         return CompletableFuture.supplyAsync(() -> {
-            final CreateContainerResponse createContainerResponse = dockerClient.createContainerCmd(imageResponseId).withName(serverId).withEnv(SERVER_ID_ENVIRONMENT_VARIABLE + "=" + serverId,
+            final CreateContainerResponse createContainerResponse = dockerClient.createContainerCmd(imageResponseId)
+                    .withName(serverId)
+                    .withEnv(ServerIdentity.SERVER_ID_ENVIRONMENT_VARIABLE + "=" + serverId,
                             // set the timezone the same as this JVM
-                            "TZ=" + Calendar.getInstance().getTimeZone().getID())
+                            "TZ=" + Calendar.getInstance().getTimeZone().getID()
+                    )
                     .withAttachStdin(false)
                     .withAttachStdout(false)
                     .withAttachStderr(false)
@@ -134,9 +150,18 @@ public class GameServerService {
     public CompletableFuture<ServerIdentity> startNewServer(@Nonnull final HostGameCommand hostGameRequest) {
         final String imageGameConstName = hostGameRequest.gameImageName();
 
-        return inspectImage(imageGameConstName).thenComposeAsync(inspectResponse -> createContainerFromInspectResponse(inspectResponse, hostGameRequest)).exceptionally(throwable -> {
-            gameServerServiceLogger.error("could not start container with image \" {} \" : {}", imageGameConstName, throwable.getMessage());
-            return null;
-        });
+        return inspectImage(imageGameConstName)
+                .thenComposeAsync(inspectResponse -> createContainerFromInspectResponse(inspectResponse, hostGameRequest))
+                .exceptionally(throwable -> {
+                    gameServerServiceLogger.error("could not start container with image \" {} \" : {}", imageGameConstName, throwable.getMessage());
+                    return null;
+                });
+    }
+
+    @PreDestroy
+    public void onShutdown() {
+        serverIdentityGameServerMap.values().forEach(
+                gameServer -> rabbitTemplate.convertAndSend(ShutdownServerCommand.SHUTDOWN_SERVER_EXCHANGE.getName(), "", new ShutdownServerCommand(gameServer.getServerIdentity(), "Game service shuting down"))
+        );
     }
 }

@@ -10,4 +10,5 @@ import java.util.List;
 public record TeamWithPlayer(@JsonProperty("color") @Nonnull EnumBundledColor bundledColor,
                              @JsonProperty("playerList") @Nonnull List<UUIDWithName> playerList,
                              @JsonProperty("scoreLine") @Nonnull String scoreLine) {
+    
 }

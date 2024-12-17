@@ -20,6 +20,7 @@ public record HostGameResponse(@Nonnull EnumResponseType responseType,
     public static final String NAME_EXCHANGE = "host-game-responded.fanout";
 
     public HostGameResponse {
+        Objects.requireNonNull(responseType);
         Objects.requireNonNull(minecraftId);
         Objects.requireNonNull(serverIdentity);
     }

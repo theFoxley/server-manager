@@ -23,6 +23,6 @@ public class AMQPConfiguration {
     @Bean
     public Declarables getDeclarables() {
         final Queue queue = launchedEventQueue();
-        return new Declarables(AMQPConstants.SERVER_START_COMMAND_QUEUE, AMQPConstants.SERVER_STATUS_CHANGED_EXCHANGE, BindingBuilder.bind(queue).to(AMQPConstants.SERVER_STATUS_CHANGED_EXCHANGE));
+        return new Declarables(AMQPConstants.SERVER_START_COMMAND_QUEUE, AMQPConstants.SERVER_CHANGED_EXCHANGE, BindingBuilder.bind(queue).to(AMQPConstants.SERVER_CHANGED_EXCHANGE));
     }
 }

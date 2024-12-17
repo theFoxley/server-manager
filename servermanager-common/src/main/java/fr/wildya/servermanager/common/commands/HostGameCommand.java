@@ -4,7 +4,7 @@ import fr.wildya.utils.common.player.UUIDWithName;
 import jakarta.annotation.Nonnull;
 
 /**
- * Record that store a command to host a game, from a player
+ * Command to host a game, from a player
  */
 public record HostGameCommand(@Nonnull UUIDWithName hostUUIDWithName, @Nonnull String gameImageName) {
     @Nonnull

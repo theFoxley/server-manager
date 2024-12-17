@@ -12,6 +12,9 @@ import java.util.Objects;
  */
 public record ServerIdentity(@Nonnull String imageName, int numberIdentifier) {
 
+    @Nonnull
+    public static final String SERVER_ID_ENVIRONMENT_VARIABLE = "SERVER_ID";
+
     public ServerIdentity {
         Objects.requireNonNull(imageName);
         Objects.checkIndex(numberIdentifier, Integer.MAX_VALUE);
@@ -19,17 +22,20 @@ public record ServerIdentity(@Nonnull String imageName, int numberIdentifier) {
 
     @Nonnull
     public static ServerIdentity fromString(@Nonnull final String serverIdentity) throws IllegalArgumentException {
-        final String namePartOfStringId = serverIdentity.replaceFirst("\\d+", "");
-        final String numberPartOfStringId = serverIdentity.replaceFirst("[a-zA-Z]+", "");
-        if (namePartOfStringId.length() + numberPartOfStringId.length() != serverIdentity.length()) {
-            throw new IllegalArgumentException(serverIdentity + " is not in format XXXYYY with XXX being a game constname and YYY a number");
-        } else {
-            return new ServerIdentity(namePartOfStringId, Integer.parseInt(numberPartOfStringId));
+        final String[] split = serverIdentity.split("-");
+        if (split.length != 2) {
+            throw new IllegalArgumentException("Invalid server identity: " + serverIdentity);
         }
+        return new ServerIdentity(split[0], Integer.parseInt(split[1]));
+    }
+
+    @Override
+    public String toString() {
+        return getServerId();
     }
 
     @Nonnull
     public String getServerId() {
-        return this.imageName + this.numberIdentifier;
+        return this.imageName + "-" + this.numberIdentifier;
     }
 }

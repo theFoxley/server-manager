@@ -8,13 +8,34 @@ import jakarta.annotation.Nullable;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.Duration;
+import java.time.Instant;
+
 @Getter
 @Setter
 public class GameServer {
 
     @Nonnull
+    public static final Duration HEARTBEAT_RATE = Duration.ofSeconds(5);
+
+    @Nonnull
     @JsonProperty("serverIdentity")
     private final ServerIdentity serverIdentity;
+
+    /**
+     * Instant at which the game server registered
+     */
+    @Nonnull
+    @JsonProperty("registerInstant")
+    private final Instant registerInstant;
+
+    /**
+     * Instant of the last heartbeat received
+     * If longer than 3 * {@link GameServer#HEARTBEAT_RATE}, the server should be disconnected
+     */
+    @Nonnull
+    @JsonProperty("lastHeartbeat")
+    private Instant lastHeartbeat;
 
     /**
      * Status of the game
@@ -45,6 +66,8 @@ public class GameServer {
 
     public GameServer(@Nonnull final ServerIdentity serverIdentity, @Nullable final UUIDWithName hostUuidWithName) {
         this.serverIdentity = serverIdentity;
+        this.registerInstant = Instant.now();
+        this.lastHeartbeat = Instant.now();
         this.hostUuidWithName = hostUuidWithName;
     }
 }

@@ -24,8 +24,8 @@ public class HostGameRespondedListener implements MessageListener {
         if (o instanceof HostGameResponse(
                 HostGameResponse.EnumResponseType responseType, UUID minecraftId, ServerIdentity serverIdentity
         )) {
-            proxyServer.getPlayer(playerId)
-                    .ifPresent(player -> player.sendMessage(Component.text(message1)));
+//            proxyServer.getPlayer(playerId)
+//                    .ifPresent(player -> player.sendMessage(Component.text(message1)));
         }
     }
 }
