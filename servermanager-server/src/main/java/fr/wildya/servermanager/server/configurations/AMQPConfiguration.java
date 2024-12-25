@@ -1,6 +1,7 @@
 package fr.wildya.servermanager.server.configurations;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.wildya.servermanager.common.commands.ShutdownServerCommand;
 import fr.wildya.servermanager.common.configurations.AMQPConstants;
 import fr.wildya.servermanager.common.configurations.JacksonConfiguration;
@@ -53,8 +54,8 @@ public class AMQPConfiguration {
     }
 
     @Bean
-    public MessageConverter jsonMessageConverter() {
-        return new Jackson2JsonMessageConverter();
+    public MessageConverter jsonMessageConverter(@Nonnull final ObjectMapper objectMapper) {
+        return new Jackson2JsonMessageConverter(objectMapper);
     }
 
     @Bean

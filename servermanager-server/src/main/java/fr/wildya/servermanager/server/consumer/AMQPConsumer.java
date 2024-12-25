@@ -57,11 +57,11 @@ public class AMQPConsumer {
 
     @RabbitListener(queues = "#{" + AMQPConfiguration.SERVER_STARTUP_QUEUE_BEAN_NAME + ".name}")
     public void serverStartupEvent(@Nonnull final GameServerStartupEvent serverStartupEvent) {
-        gameServerService.unregisterGameServer(serverStartupEvent.serverIdentity());
+        gameServerService.registerGameServer(new GameServer(serverStartupEvent.serverIdentity(), null));
     }
 
     @RabbitListener(queues = "#{" + AMQPConfiguration.SERVER_SHUTDOWN_QUEUE_BEAN_NAME + ".name}")
     public void serverShutdownEvent(@Nonnull final GameServerShutdownEvent serverShutdownEvent) {
-        gameServerService.registerGameServer(new GameServer(serverShutdownEvent.serverIdentity(), null));
+        gameServerService.unregisterGameServer(serverShutdownEvent.serverIdentity());
     }
 }

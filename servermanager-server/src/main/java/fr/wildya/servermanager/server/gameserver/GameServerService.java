@@ -14,11 +14,14 @@ import fr.wildya.servermanager.server.configurations.DockerConfiguration;
 import fr.wildya.servermanager.server.configurations.ServerCountConfiguration;
 import fr.wildya.utils.common.player.UUIDWithName;
 import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -59,12 +62,6 @@ public class GameServerService {
         this.dockerClient = Objects.requireNonNull(dockerClient);
         this.dockerConfiguration = Objects.requireNonNull(dockerConfiguration);
         this.serverCountConfiguration = Objects.requireNonNull(serverCountConfiguration);
-
-        for (Map.Entry<String, Integer> stringIntegerEntry : serverCountConfiguration.getServerCountMap().entrySet()) {
-            for (int i = 0; i < stringIntegerEntry.getValue(); i++) {
-                startNewServer(new HostGameCommand(null, stringIntegerEntry.getKey()));
-            }
-        }
         this.rabbitTemplate = Objects.requireNonNull(rabbitTemplate);
     }
 
@@ -100,7 +97,7 @@ public class GameServerService {
         return Optional.ofNullable(serverIdentityGameServerMap.get(serverIdentity));
     }
 
-    public <T> void serverChanged(@Nonnull final ServerIdentity serverIdentity, @Nonnull final GameServerProperty<T> property, @Nonnull final T value) {
+    public <T> void serverChanged(@Nonnull final ServerIdentity serverIdentity, @Nonnull final GameServerProperty<T> property, @Nullable final T value) {
         getGameServer(serverIdentity).ifPresent(gameServer -> property.setProperty(gameServer, value));
     }
 
@@ -156,6 +153,16 @@ public class GameServerService {
                     gameServerServiceLogger.error("could not start container with image \" {} \" : {}", imageGameConstName, throwable.getMessage());
                     return null;
                 });
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void startInitialServers() {
+        for (Map.Entry<String, Integer> stringIntegerEntry : serverCountConfiguration.getServerCountMap().entrySet()) {
+            for (int i = 0; i < stringIntegerEntry.getValue(); i++) {
+                gameServerServiceLogger.info("Starting server {}", stringIntegerEntry.getKey());
+                startNewServer(new HostGameCommand(null, stringIntegerEntry.getKey()));
+            }
+        }
     }
 
     @PreDestroy
