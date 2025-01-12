@@ -52,6 +52,8 @@ public class GameServerService {
 
     @Nonnull
     private final Map<UUID, ServerIdentity> hostIdGameServerMap = new ConcurrentHashMap<>();
+
+    @Nonnull
     private final RabbitTemplate rabbitTemplate;
 
     @Autowired
@@ -85,6 +87,18 @@ public class GameServerService {
     @Nonnull
     public Optional<ServerIdentity> getGameHost(@Nonnull final UUID minecraftId) {
         return Optional.ofNullable(hostIdGameServerMap.get(minecraftId));
+    }
+
+    private boolean containsPlayer(@Nonnull final GameServer gameServer, @Nonnull final UUID minecraftId) {
+        return Arrays.stream(gameServer.getTeamWithPlayer())
+                .anyMatch(teamWithPlayer -> teamWithPlayer.playerList().stream().anyMatch(player -> minecraftId.equals(player.minecraftId())));
+    }
+
+    @Nonnull
+    public Optional<GameServer> getGameServerOfPlayer(@Nonnull final UUID minecraftId) {
+        return serverIdentityGameServerMap.values().stream()
+                .filter(gameServer -> containsPlayer(gameServer, minecraftId))
+                .findAny();
     }
 
     @Nonnull

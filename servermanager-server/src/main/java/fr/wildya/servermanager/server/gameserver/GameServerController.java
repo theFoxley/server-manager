@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Collection;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
@@ -22,7 +23,7 @@ public class GameServerController implements IServerManagerController {
 
     @Autowired
     public GameServerController(@Nonnull final GameServerService gameServerService) {
-        this.gameServerService = gameServerService;
+        this.gameServerService = Objects.requireNonNull(gameServerService);
     }
 
     @Nonnull
