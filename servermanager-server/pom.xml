@@ -44,12 +44,13 @@
         <dependency>
             <groupId>com.github.docker-java</groupId>
             <artifactId>docker-java-core</artifactId>
-            <version>3.4.0</version>
+            <version>3.4.1</version>
         </dependency>
         <dependency>
             <groupId>com.github.docker-java</groupId>
-            <artifactId>docker-java-transport-httpclient5</artifactId>
-            <version>3.4.0</version>
+            <!-- Change this back to docker-java-transport-httpclient5 when https://github.com/docker-java/docker-java/pull/2364 -->
+            <artifactId>docker-java-transport-zerodep</artifactId>
+            <version>3.4.1</version>
         </dependency>
 
         <!-- Test section -->
