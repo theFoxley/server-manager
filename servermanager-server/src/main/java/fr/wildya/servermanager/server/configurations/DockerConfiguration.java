@@ -4,7 +4,8 @@ import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.core.DefaultDockerClientConfig;
 import com.github.dockerjava.core.DockerClientConfig;
 import com.github.dockerjava.core.DockerClientImpl;
-import com.github.dockerjava.httpclient5.ApacheDockerHttpClient;
+import com.github.dockerjava.transport.DockerHttpClient;
+import com.github.dockerjava.zerodep.ZerodepDockerHttpClient;
 import jakarta.annotation.Nonnull;
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,7 +23,7 @@ public class DockerConfiguration {
     @Nonnull
     DockerClient dockerClient() {
         final DockerClientConfig dockerClientConfig = DefaultDockerClientConfig.createDefaultConfigBuilder().build();
-        final ApacheDockerHttpClient dockerHttpClient = new ApacheDockerHttpClient.Builder()
+        final DockerHttpClient dockerHttpClient = new ZerodepDockerHttpClient.Builder()
                 .dockerHost(dockerClientConfig.getDockerHost())
                 .build();
         return DockerClientImpl.getInstance(dockerClientConfig, dockerHttpClient);
