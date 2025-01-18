@@ -62,7 +62,7 @@ public class GameServer {
     private int maxPlayer = 0;
 
     @JsonProperty("teamList")
-    private TeamWithPlayer[] teamWithPlayer;
+    private TeamWithPlayer[] teamWithPlayer = new TeamWithPlayer[0];
 
     public GameServer(@Nonnull final ServerIdentity serverIdentity, @Nullable final UUIDWithName hostUuidWithName) {
         this.serverIdentity = serverIdentity;
