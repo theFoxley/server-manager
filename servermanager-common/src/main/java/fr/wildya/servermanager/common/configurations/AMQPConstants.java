@@ -14,7 +14,7 @@ public final class AMQPConstants {
     }
 
     @Nonnull
-    public static final Queue SERVER_START_COMMAND_QUEUE = new Queue(HostGameCommand.NAME_QUEUE, false, true, true);
+    public static final Queue SERVER_START_COMMAND_QUEUE = new Queue(HostGameCommand.NAME_QUEUE, false, false, true);
 
     @Nonnull
     public static final FanoutExchange HOST_GAME_RESPONDED_EXCHANGE = new FanoutExchange(HostGameResponse.NAME_EXCHANGE, false, true);
