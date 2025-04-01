@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: server-manager-service
+  rabbitmq:
+    host: ${RABBITMQ_HOST}
+    port: ${RABBITMQ_PORT}
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
+docker:
+  network:
+    name: ${DOCKER_NETWORK_NAME}
+idle:
+  server:
+    count: ${IDLE_SERVER_COUNT}
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_URI:http://localhost:8761/eureka}
+  instance:
+    preferIpAddress: true
