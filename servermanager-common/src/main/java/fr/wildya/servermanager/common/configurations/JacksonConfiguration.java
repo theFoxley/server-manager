@@ -11,8 +11,10 @@ import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.events.GameServerChangedEvent;
 import fr.wildya.servermanager.common.game.server.GameServerProperties;
 import fr.wildya.servermanager.common.game.server.GameServerProperty;
+import lombok.extern.java.Log;
 
 import java.io.IOException;
+import java.util.Optional;
 
 public class JacksonConfiguration {
 
@@ -59,19 +61,30 @@ public class JacksonConfiguration {
         }
     }
 
-    public static class GameServerChangedEventDeserializer<T> extends StdDeserializer<GameServerChangedEvent<T>> {
+    @Log
+    public static class GameServerChangedEventDeserializer<T> extends StdDeserializer<GameServerChangedEvent<?>> {
 
         public GameServerChangedEventDeserializer() {
             super(GameServerChangedEvent.class);
         }
 
         @Override
-        public GameServerChangedEvent<T> deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException {
+        public GameServerChangedEvent<?> deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException {
             final JsonNode jsonNode = jsonParser.getCodec().readTree(jsonParser);
 
             final ServerIdentity serverIdentity = jsonParser.getCodec().treeToValue(jsonNode.get("serverIdentity"), ServerIdentity.class);
             final String propertyReferenceName = jsonNode.get("property").asText();
-            final GameServerProperty<T> foundGameServerProperty = (GameServerProperty<T>) GameServerProperties.getServerPropertyList().stream().filter(gameServerProperty -> gameServerProperty.getReferenceName().equals(propertyReferenceName)).findAny().get();
+            final GameServerProperty<T> foundGameServerProperty = (GameServerProperty<T>) GameServerProperties.getServerPropertyList()
+                    .stream()
+                    .filter(gameServerProperty -> gameServerProperty.getReferenceName().equals(propertyReferenceName))
+                    .findAny()
+                    .orElse(null);
+
+            if (foundGameServerProperty == null) {
+                GameServerChangedEventDeserializer.log.warning("Unknown property reference name : " + propertyReferenceName);
+                // Return a default changed event value
+                return null;
+            }
 
             final T value = jsonParser.getCodec().treeToValue(jsonNode.get("value"), foundGameServerProperty.getPropertyClass());
 
