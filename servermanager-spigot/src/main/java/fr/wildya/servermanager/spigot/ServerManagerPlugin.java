@@ -79,6 +79,7 @@ public class ServerManagerPlugin extends JavaPlugin {
         getLogger().info("server started with id " + serverIdentity);
         rabbitTemplate.convertAndSend(GameServerStartupEvent.NAME_EXCHANGE, "", new GameServerStartupEvent(serverIdentity));
         sendServerUpdate(GameServerProperties.STATUS_PROPERTY, EnumGameServerStatus.WAITING);
+        sendServerUpdate(GameServerProperties.MINECRAFT_VERSION_PROPERTY, this.getServer().getVersion());
 
         final World defaultWorld = getServer().getWorlds().getFirst();
         sendServerUpdate(GameServerProperties.MAP_NAME_PROPERTY, defaultWorld.getName());

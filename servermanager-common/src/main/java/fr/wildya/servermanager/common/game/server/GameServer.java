@@ -30,6 +30,13 @@ public class GameServer {
     private final Instant registerInstant;
 
     /**
+     * Instant at which the game server registered
+     */
+    @Nonnull
+    @JsonProperty("minecraftVersion")
+    private String minecraftVersion;
+
+    /**
      * Instant of the last heartbeat received
      * If longer than 3 * {@link GameServer#HEARTBEAT_RATE}, the server should be disconnected
      */

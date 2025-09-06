@@ -15,6 +15,9 @@ public class GameServerProperties {
     public static final GameServerProperty<Instant> STARTUP_INSTANT = new DefaultGameServerProperty<>("start_instant", Instant.class, GameServer::getRegisterInstant, (gameServer, instant) -> {/*no setter*/});
 
     @Nonnull
+    public static final GameServerProperty<String> MINECRAFT_VERSION_PROPERTY = new DefaultGameServerProperty<>("minecraft_version", String.class, GameServer::getMinecraftVersion, GameServer::setMinecraftVersion);
+
+    @Nonnull
     public static final GameServerProperty<Void> LAST_HEARTBEAT = new DefaultGameServerProperty<>("last_heartbeat", Void.class, gameServer -> null, (gameServer, instant) -> gameServer.setLastHeartbeat(Instant.now()));
 
     @Nonnull
@@ -34,7 +37,7 @@ public class GameServerProperties {
 
     @Nonnull
     public static List<GameServerProperty<?>> getServerPropertyList() {
-        return List.of(STARTUP_INSTANT, LAST_HEARTBEAT, STATUS_PROPERTY, MAP_NAME_PROPERTY, CURRENT_PLAYER_PROPERTY, MAX_PLAYER_PROPERTY, TEAM_LIST_PROPERTY);
+        return List.of(STARTUP_INSTANT, MINECRAFT_VERSION_PROPERTY, LAST_HEARTBEAT, STATUS_PROPERTY, MAP_NAME_PROPERTY, CURRENT_PLAYER_PROPERTY, MAX_PLAYER_PROPERTY, TEAM_LIST_PROPERTY);
     }
 
     record DefaultGameServerProperty<T>(@Nonnull String referenceName,
