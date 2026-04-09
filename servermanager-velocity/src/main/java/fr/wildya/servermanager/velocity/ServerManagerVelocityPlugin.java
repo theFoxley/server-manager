@@ -68,7 +68,6 @@ public class ServerManagerVelocityPlugin {
 
         registerListener(new GameServerStartupEventListener(proxyServer, logger, mapper), new FanoutExchange(GameServerStartupEvent.NAME_EXCHANGE, false, true));
         registerListener(new GameServerShutdownEventListener(proxyServer, logger, mapper), new FanoutExchange(GameServerShutdownEvent.NAME_EXCHANGE, false, true));
-        registerListener(new GameServerShutdownEventListener(proxyServer, logger, mapper), new FanoutExchange(GameServerShutdownEvent.NAME_EXCHANGE, false, true));
     }
 
     @Subscribe
