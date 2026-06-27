@@ -65,6 +65,7 @@ public class AMQPConfiguration {
                 AMQPConstants.HOST_GAME_RESPONDED_EXCHANGE,
                 ShutdownServerCommand.SHUTDOWN_SERVER_EXCHANGE,
                 AMQPConstants.SERVER_CHANGED_EXCHANGE,
+                AMQPConstants.SERVER_UPDATED_EXCHANGE,
                 AMQPConstants.SERVER_STARTUP_EXCHANGE,
                 AMQPConstants.SERVER_SHUTDOWN_EXCHANGE,
                 BindingBuilder.bind(serverChangedEventQueue()).to(AMQPConstants.SERVER_CHANGED_EXCHANGE),

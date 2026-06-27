@@ -8,6 +8,8 @@ import com.github.dockerjava.api.model.HostConfig;
 import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.commands.HostGameCommand;
 import fr.wildya.servermanager.common.commands.ShutdownServerCommand;
+import fr.wildya.servermanager.common.configurations.AMQPConstants;
+import fr.wildya.servermanager.common.events.GameServerUpdatedEvent;
 import fr.wildya.servermanager.common.game.server.GameServer;
 import fr.wildya.servermanager.common.game.server.GameServerProperty;
 import fr.wildya.servermanager.server.configurations.DockerConfiguration;
@@ -112,7 +114,14 @@ public class GameServerService {
     }
 
     public <T> void serverChanged(@Nonnull final ServerIdentity serverIdentity, @Nonnull final GameServerProperty<T> property, @Nullable final T value) {
-        getGameServer(serverIdentity).ifPresent(gameServer -> property.setProperty(gameServer, value));
+        getGameServer(serverIdentity).ifPresent(gameServer -> {
+            property.setProperty(gameServer, value);
+            rabbitTemplate.convertAndSend(
+                    AMQPConstants.SERVER_UPDATED_EXCHANGE.getName(),
+                    "",
+                    new GameServerUpdatedEvent(serverIdentity, gameServer)
+            );
+        });
     }
 
     @Nonnull

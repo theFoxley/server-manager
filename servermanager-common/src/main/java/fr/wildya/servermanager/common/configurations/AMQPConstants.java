@@ -4,6 +4,7 @@ import fr.wildya.servermanager.common.commands.HostGameCommand;
 import fr.wildya.servermanager.common.events.GameServerChangedEvent;
 import fr.wildya.servermanager.common.events.GameServerShutdownEvent;
 import fr.wildya.servermanager.common.events.GameServerStartupEvent;
+import fr.wildya.servermanager.common.events.GameServerUpdatedEvent;
 import fr.wildya.servermanager.common.events.HostGameResponse;
 import jakarta.annotation.Nonnull;
 import org.springframework.amqp.core.FanoutExchange;
@@ -21,6 +22,9 @@ public final class AMQPConstants {
 
     @Nonnull
     public static final FanoutExchange SERVER_CHANGED_EXCHANGE = new FanoutExchange(GameServerChangedEvent.NAME_EXCHANGE, false, true);
+
+    @Nonnull
+    public static final FanoutExchange SERVER_UPDATED_EXCHANGE = new FanoutExchange(GameServerUpdatedEvent.NAME_EXCHANGE, false, true);
 
     @Nonnull
     public static final FanoutExchange SERVER_STARTUP_EXCHANGE = new FanoutExchange(GameServerStartupEvent.NAME_EXCHANGE, false, true);
