@@ -1,8 +1,5 @@
 package fr.wildya.servermanager.spigot;
 
-import com.fasterxml.jackson.databind.JsonSerializer;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.module.SimpleModule;
 import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.commands.ShutdownServerCommand;
 import fr.wildya.servermanager.common.configurations.JacksonConfiguration;
@@ -22,7 +19,10 @@ import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import tools.jackson.databind.ValueSerializer;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 
 public class ServerManagerPlugin extends JavaPlugin {
 
@@ -42,17 +42,18 @@ public class ServerManagerPlugin extends JavaPlugin {
         final CachingConnectionFactory connectionFactory = new CachingConnectionFactory("rabbitmq");
         final AmqpAdmin amqpAdmin = new RabbitAdmin(connectionFactory);
         this.rabbitTemplate = new RabbitTemplate(connectionFactory);
-
-        final ObjectMapper mapper = new ObjectMapper();
-
+        
         final SimpleModule module = new SimpleModule();
-        module.addSerializer(ServerIdentity.class, new JacksonConfiguration.ServerIdentitySerializer());
-        module.addSerializer(GameServerChangedEvent.class, (JsonSerializer) new JacksonConfiguration.GameServerChangedEventSerializer<>());
+        module.addSerializer(new JacksonConfiguration.ServerIdentitySerializer());
+        module.addSerializer(GameServerChangedEvent.class, (ValueSerializer) new JacksonConfiguration.GameServerChangedEventSerializer<>());
         module.addDeserializer(ServerIdentity.class, new JacksonConfiguration.ServerIdentityDeserializer());
         module.addDeserializer(GameServerChangedEvent.class, new JacksonConfiguration.GameServerChangedEventDeserializer<>());
-        mapper.registerModule(module);
 
-        rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter(mapper));
+        final JsonMapper mapper = JsonMapper.builder()
+                .addModule(module)
+                .build();
+
+        rabbitTemplate.setMessageConverter(new JacksonJsonMessageConverter(mapper));
 
         amqpAdmin.declareExchange(new FanoutExchange(GameServerStartupEvent.NAME_EXCHANGE, false, true));
         amqpAdmin.declareExchange(new FanoutExchange(GameServerShutdownEvent.NAME_EXCHANGE, false, true));

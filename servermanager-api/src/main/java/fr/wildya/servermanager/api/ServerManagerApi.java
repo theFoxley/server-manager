@@ -1,8 +1,5 @@
 package fr.wildya.servermanager.api;
 
-import com.fasterxml.jackson.databind.JsonSerializer;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.module.SimpleModule;
 import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.commands.HostGameCommand;
 import fr.wildya.servermanager.common.configurations.AMQPConstants;
@@ -10,17 +7,23 @@ import fr.wildya.servermanager.common.configurations.JacksonConfiguration;
 import fr.wildya.servermanager.common.events.GameServerChangedEvent;
 import fr.wildya.servermanager.common.events.GameServerShutdownEvent;
 import fr.wildya.servermanager.common.events.GameServerStartupEvent;
+import fr.wildya.servermanager.common.game.server.GameServer;
 import fr.wildya.utils.common.player.UUIDWithName;
 import jakarta.annotation.Nonnull;
 import org.springframework.amqp.core.*;
+import org.springframework.web.reactive.function.client.WebClient;
+import reactor.core.publisher.Flux;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.listener.AbstractMessageListenerContainer;
 import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.context.Lifecycle;
+import tools.jackson.databind.ValueSerializer;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,12 +42,12 @@ public class ServerManagerApi implements Lifecycle, DisposableBean {
     private final RabbitTemplate rabbitTemplate;
 
     @Nonnull
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
     @Nonnull
     private final List<SimpleMessageListenerContainer> listenerContainerList = new ArrayList<>();
 
-    public ServerManagerApi(@Nonnull final ConnectionFactory connectionFactory, @Nonnull final AmqpAdmin amqpAdmin, @Nonnull final RabbitTemplate rabbitTemplate, @Nonnull final ObjectMapper objectMapper) {
+    public ServerManagerApi(@Nonnull final ConnectionFactory connectionFactory, @Nonnull final AmqpAdmin amqpAdmin, @Nonnull final RabbitTemplate rabbitTemplate, @Nonnull final JsonMapper objectMapper) {
         this.connectionFactory = Objects.requireNonNull(connectionFactory);
         this.amqpAdmin = Objects.requireNonNull(amqpAdmin);
         this.rabbitTemplate = Objects.requireNonNull(rabbitTemplate);
@@ -107,6 +110,15 @@ public class ServerManagerApi implements Lifecycle, DisposableBean {
     }
 
     @Nonnull
+    public static Flux<GameServer> fetchExistingServers(@Nonnull final String baseUrl) {
+        return WebClient.create(baseUrl)
+                .get()
+                .uri("/servers")
+                .retrieve()
+                .bodyToFlux(GameServer.class);
+    }
+
+    @Nonnull
     public static ServerManagerApi newInstance(@Nonnull final ConnectionFactory connectionFactory) {
         final RabbitAdmin amqpAdmin = new RabbitAdmin(connectionFactory);
         final RabbitTemplate rabbitTemplate = new RabbitTemplate(connectionFactory);
@@ -114,16 +126,18 @@ public class ServerManagerApi implements Lifecycle, DisposableBean {
         amqpAdmin.declareQueue(AMQPConstants.SERVER_START_COMMAND_QUEUE);
         amqpAdmin.declareExchange(AMQPConstants.HOST_GAME_RESPONDED_EXCHANGE);
 
-        final ObjectMapper mapper = new ObjectMapper();
 
         final SimpleModule module = new SimpleModule();
         module.addSerializer(ServerIdentity.class, new JacksonConfiguration.ServerIdentitySerializer());
-        module.addSerializer(GameServerChangedEvent.class, (JsonSerializer) new JacksonConfiguration.GameServerChangedEventSerializer<>());
+        module.addSerializer(GameServerChangedEvent.class, (ValueSerializer) new JacksonConfiguration.GameServerChangedEventSerializer<>());
         module.addDeserializer(ServerIdentity.class, new JacksonConfiguration.ServerIdentityDeserializer());
         module.addDeserializer(GameServerChangedEvent.class, new JacksonConfiguration.GameServerChangedEventDeserializer<>());
-        mapper.registerModule(module);
 
-        rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter(mapper));
+        final JsonMapper mapper = JsonMapper.builder()
+                .addModule(module)
+                .build();
+
+        rabbitTemplate.setMessageConverter(new JacksonJsonMessageConverter(mapper));
 
         return new ServerManagerApi(connectionFactory, amqpAdmin, rabbitTemplate, mapper);
     }

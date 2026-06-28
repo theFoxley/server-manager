@@ -1,14 +1,14 @@
 package fr.wildya.servermanager.spigot.listeners;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.commands.ShutdownServerCommand;
 import fr.wildya.servermanager.spigot.ServerManagerPlugin;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageListener;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 import javax.annotation.Nonnull;
-import java.io.IOException;
 import java.util.Objects;
 
 public class ShutdownServerCommandListener implements MessageListener {
@@ -17,9 +17,9 @@ public class ShutdownServerCommandListener implements MessageListener {
     private final ServerManagerPlugin serverManagerPlugin;
 
     @Nonnull
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
-    public ShutdownServerCommandListener(@Nonnull final ServerManagerPlugin serverManagerPlugin, @Nonnull final ObjectMapper objectMapper) {
+    public ShutdownServerCommandListener(@Nonnull final ServerManagerPlugin serverManagerPlugin, @Nonnull final JsonMapper objectMapper) {
         this.serverManagerPlugin = Objects.requireNonNull(serverManagerPlugin);
         this.objectMapper = Objects.requireNonNull(objectMapper);
     }
@@ -38,7 +38,7 @@ public class ShutdownServerCommandListener implements MessageListener {
             } else {
                 serverManagerPlugin.getLogger().info("Ignored shutdown command of " + serverIdentity);
             }
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             serverManagerPlugin.getLogger().severe("Failed to parse the message: " + e);
             throw new RuntimeException(e);
         }

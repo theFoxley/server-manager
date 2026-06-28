@@ -1,13 +1,13 @@
 package fr.wildya.servermanager.api;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.Nonnull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageListener;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
-import java.io.IOException;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -20,14 +20,14 @@ public class JacksonMessageListener<T> implements MessageListener {
     private final Class<? extends T> messageClass;
 
     @Nonnull
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
     @Nonnull
     private final Consumer<? super T> onMessage;
 
     public JacksonMessageListener(
             @Nonnull final Class<? extends T> messageClass,
-            @Nonnull final ObjectMapper objectMapper,
+            @Nonnull final JsonMapper objectMapper,
             @Nonnull final Consumer<? super T> onMessage
     ) {
         this.messageClass = Objects.requireNonNull(messageClass);
@@ -41,7 +41,7 @@ public class JacksonMessageListener<T> implements MessageListener {
         try {
             final T gameServerStartupEvent = objectMapper.readValue(message.getBody(), messageClass);
             this.onMessage.accept(gameServerStartupEvent);
-        } catch (@Nonnull final IOException e) {
+        } catch (@Nonnull final JacksonException e) {
             logger.error("Failed to parse the message ", e);
             throw new RuntimeException(e);
         }

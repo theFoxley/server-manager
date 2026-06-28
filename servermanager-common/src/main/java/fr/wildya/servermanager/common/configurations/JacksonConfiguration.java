@@ -1,20 +1,18 @@
 package fr.wildya.servermanager.common.configurations;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.SerializerProvider;
-import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
-import com.fasterxml.jackson.databind.ser.std.StdSerializer;
 import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.events.GameServerChangedEvent;
 import fr.wildya.servermanager.common.game.server.GameServerProperties;
 import fr.wildya.servermanager.common.game.server.GameServerProperty;
 import lombok.extern.java.Log;
-
-import java.io.IOException;
-import java.util.Optional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.deser.std.StdDeserializer;
+import tools.jackson.databind.ser.std.StdSerializer;
 
 public class JacksonConfiguration {
 
@@ -25,7 +23,7 @@ public class JacksonConfiguration {
         }
 
         @Override
-        public void serialize(ServerIdentity serverIdentity, JsonGenerator jsonGenerator, SerializerProvider serializerProvider) throws IOException {
+        public void serialize(ServerIdentity serverIdentity, JsonGenerator jsonGenerator, SerializationContext ctxt) throws JacksonException {
             jsonGenerator.writeString(serverIdentity.getServerId());
         }
     }
@@ -37,8 +35,8 @@ public class JacksonConfiguration {
         }
 
         @Override
-        public ServerIdentity deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException {
-            final String valueAsString = jsonParser.getValueAsString();
+        public ServerIdentity deserialize(JsonParser p, DeserializationContext ctxt) throws JacksonException {
+            final String valueAsString = p.getValueAsString();
             return ServerIdentity.fromString(valueAsString);
         }
     }
@@ -50,14 +48,14 @@ public class JacksonConfiguration {
         }
 
         @Override
-        public void serialize(GameServerChangedEvent<T> gameServerChangedEvent, JsonGenerator jsonGenerator, SerializerProvider serializerProvider) throws IOException {
-            jsonGenerator.writeStartObject();
+        public void serialize(GameServerChangedEvent<T> value, JsonGenerator gen, SerializationContext ctxt) throws JacksonException {
+            gen.writeStartObject();
 
-            jsonGenerator.writeObjectField("serverIdentity", gameServerChangedEvent.serverIdentity());
-            jsonGenerator.writeStringField("property", gameServerChangedEvent.property().getReferenceName());
-            jsonGenerator.writeObjectField("value", gameServerChangedEvent.value());
+            gen.writePOJOProperty("serverIdentity", value.serverIdentity());
+            gen.writeStringProperty("property", value.property().getReferenceName());
+            gen.writePOJOProperty("value", value.value());
 
-            jsonGenerator.writeEndObject();
+            gen.writeEndObject();
         }
     }
 
@@ -69,10 +67,10 @@ public class JacksonConfiguration {
         }
 
         @Override
-        public GameServerChangedEvent<?> deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) throws IOException {
-            final JsonNode jsonNode = jsonParser.getCodec().readTree(jsonParser);
+        public GameServerChangedEvent<?> deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) {
+            final JsonNode jsonNode = deserializationContext.readTree(jsonParser);
 
-            final ServerIdentity serverIdentity = jsonParser.getCodec().treeToValue(jsonNode.get("serverIdentity"), ServerIdentity.class);
+            final ServerIdentity serverIdentity = deserializationContext.readTreeAsValue(jsonNode.get("serverIdentity"), ServerIdentity.class);
             final String propertyReferenceName = jsonNode.get("property").asText();
             final GameServerProperty<T> foundGameServerProperty = (GameServerProperty<T>) GameServerProperties.getServerPropertyList()
                     .stream()
@@ -86,7 +84,7 @@ public class JacksonConfiguration {
                 return null;
             }
 
-            final T value = jsonParser.getCodec().treeToValue(jsonNode.get("value"), foundGameServerProperty.getPropertyClass());
+            final T value = deserializationContext.readTreeAsValue(jsonNode.get("value"), foundGameServerProperty.getPropertyClass());
 
             return new GameServerChangedEvent<>(serverIdentity, foundGameServerProperty, value);
         }

@@ -1,16 +1,15 @@
 package fr.wildya.servermanager.velocity.listeners;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.events.GameServerShutdownEvent;
+import jakarta.annotation.Nonnull;
 import org.slf4j.Logger;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageListener;
-
-import javax.annotation.Nonnull;
-import java.io.IOException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 public class GameServerShutdownEventListener implements MessageListener {
 
@@ -21,9 +20,9 @@ public class GameServerShutdownEventListener implements MessageListener {
     private final Logger logger;
 
     @Nonnull
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
-    public GameServerShutdownEventListener(@Nonnull final ProxyServer proxyServer, @Nonnull final Logger logger, @Nonnull final ObjectMapper objectMapper) {
+    public GameServerShutdownEventListener(@Nonnull final ProxyServer proxyServer, @Nonnull final Logger logger, @Nonnull final JsonMapper objectMapper) {
         this.logger = logger;
         this.proxyServer = proxyServer;
         this.objectMapper = objectMapper;
@@ -37,7 +36,7 @@ public class GameServerShutdownEventListener implements MessageListener {
             final ServerIdentity serverIdentity = gameServerShutdownEvent.serverIdentity();
             proxyServer.getServer(serverIdentity.toString()).map(RegisteredServer::getServerInfo).ifPresent(proxyServer::unregisterServer);
             logger.info("Unregistered server, {}", serverIdentity);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             logger.error("Failed to parse the message", e);
             throw new RuntimeException(e);
         }

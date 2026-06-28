@@ -1,32 +1,41 @@
 package fr.wildya.servermanager.server.configurations;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.commands.ShutdownServerCommand;
 import fr.wildya.servermanager.common.configurations.AMQPConstants;
 import fr.wildya.servermanager.common.configurations.JacksonConfiguration;
+import fr.wildya.servermanager.common.events.GameServerChangedEvent;
 import jakarta.annotation.Nonnull;
 import org.springframework.amqp.core.AnonymousQueue;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.Queue;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
-import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
+import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 
 @Configuration
 public class AMQPConfiguration {
 
     @Bean
     @Nonnull
-    public Jackson2ObjectMapperBuilderCustomizer jsonCustomizer() {
+    public JsonMapperBuilderCustomizer jacksonCustomizer() {
+        final SimpleModule simpleModule = new SimpleModule();
+        simpleModule.addSerializer(new JacksonConfiguration.ServerIdentitySerializer());
+        simpleModule.addSerializer(new JacksonConfiguration.GameServerChangedEventSerializer<>());
+
+        simpleModule.addDeserializer(ServerIdentity.class, new JacksonConfiguration.ServerIdentityDeserializer());
+        simpleModule.addDeserializer(GameServerChangedEvent.class, new JacksonConfiguration.GameServerChangedEventDeserializer<>());
+
         return builder -> builder
-                .serializationInclusion(JsonInclude.Include.NON_NULL)
-                .serializers(new JacksonConfiguration.ServerIdentitySerializer(), new JacksonConfiguration.GameServerChangedEventSerializer<>())
-                .deserializers(new JacksonConfiguration.ServerIdentityDeserializer(), new JacksonConfiguration.GameServerChangedEventDeserializer<>())
-                .build();
+                .changeDefaultPropertyInclusion((_) -> JsonInclude.Value.ALL_NON_NULL)
+                .addModule(simpleModule)
+                ;
     }
 
     @Nonnull
@@ -54,8 +63,8 @@ public class AMQPConfiguration {
     }
 
     @Bean
-    public MessageConverter jsonMessageConverter(@Nonnull final ObjectMapper objectMapper) {
-        return new Jackson2JsonMessageConverter(objectMapper);
+    public MessageConverter jsonMessageConverter(@Nonnull final JsonMapper jsonMapper) {
+        return new JacksonJsonMessageConverter(jsonMapper);
     }
 
     @Bean
