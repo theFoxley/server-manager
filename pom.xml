@@ -34,11 +34,11 @@
 
     <repositories>
         <repository>
-            <id>wildya-releases</id>
+            <id>wildya-nexus</id>
             <url>https://nexus.wildya.fr/repository/wildya-releases/</url>
         </repository>
         <repository>
-            <id>wildya-snapshots</id>
+            <id>wildya-nexus</id>
             <url>https://nexus.wildya.fr/repository/wildya-snapshots/</url>
         </repository>
     </repositories>
@@ -114,11 +114,11 @@
 
     <distributionManagement>
         <repository>
-            <id>wildya-releases</id>
+            <id>wildya-nexus</id>
             <url>https://nexus.wildya.fr/repository/wildya-releases/</url>
         </repository>
         <snapshotRepository>
-            <id>wildya-snapshots</id>
+            <id>wildya-nexus</id>
             <url>https://nexus.wildya.fr/repository/wildya-snapshots/</url>
         </snapshotRepository>
     </distributionManagement>
