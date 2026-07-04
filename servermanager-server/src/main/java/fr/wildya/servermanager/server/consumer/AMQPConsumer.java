@@ -44,9 +44,9 @@ public class AMQPConsumer {
 
         if (serverIdentity == null) {
             gameServerService.startNewServer(hostGameCommand)
-                    .thenAcceptAsync(newServerIdentity -> rabbitTemplate.convertAndSend(AMQPConstants.HOST_GAME_RESPONDED_EXCHANGE.getName(), "", new HostGameResponse(HostGameResponse.EnumResponseType.ALLOWED, hostMinecraftId.minecraftId(), newServerIdentity)));
+                    .thenAcceptAsync(newServerIdentity -> rabbitTemplate.convertAndSend(AMQPConstants.HOST_GAME_RESPONDED_EXCHANGE.name(), "", new HostGameResponse(HostGameResponse.EnumResponseType.ALLOWED, hostMinecraftId.minecraftId(), newServerIdentity)));
         } else {
-            rabbitTemplate.convertAndSend(AMQPConstants.HOST_GAME_RESPONDED_EXCHANGE.getName(), "", new HostGameResponse(HostGameResponse.EnumResponseType.DENIED, hostMinecraftId.minecraftId(), serverIdentity));
+            rabbitTemplate.convertAndSend(AMQPConstants.HOST_GAME_RESPONDED_EXCHANGE.name(), "", new HostGameResponse(HostGameResponse.EnumResponseType.DENIED, hostMinecraftId.minecraftId(), serverIdentity));
         }
     }
 

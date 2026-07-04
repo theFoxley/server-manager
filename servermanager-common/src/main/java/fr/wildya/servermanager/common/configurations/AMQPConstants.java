@@ -7,29 +7,27 @@ import fr.wildya.servermanager.common.events.GameServerStartupEvent;
 import fr.wildya.servermanager.common.events.GameServerUpdatedEvent;
 import fr.wildya.servermanager.common.events.HostGameResponse;
 import jakarta.annotation.Nonnull;
-import org.springframework.amqp.core.FanoutExchange;
-import org.springframework.amqp.core.Queue;
 
 public final class AMQPConstants {
     private AMQPConstants() {
     }
 
     @Nonnull
-    public static final Queue SERVER_START_COMMAND_QUEUE = new Queue(HostGameCommand.NAME_QUEUE, false, false, true);
+    public static final QueueSpec SERVER_START_COMMAND_QUEUE = new QueueSpec(HostGameCommand.NAME_QUEUE, false, false, true);
 
     @Nonnull
-    public static final FanoutExchange HOST_GAME_RESPONDED_EXCHANGE = new FanoutExchange(HostGameResponse.NAME_EXCHANGE, false, true);
+    public static final ExchangeSpec HOST_GAME_RESPONDED_EXCHANGE = new ExchangeSpec(HostGameResponse.NAME_EXCHANGE, false, true);
 
     @Nonnull
-    public static final FanoutExchange SERVER_CHANGED_EXCHANGE = new FanoutExchange(GameServerChangedEvent.NAME_EXCHANGE, false, true);
+    public static final ExchangeSpec SERVER_CHANGED_EXCHANGE = new ExchangeSpec(GameServerChangedEvent.NAME_EXCHANGE, false, true);
 
     @Nonnull
-    public static final FanoutExchange SERVER_UPDATED_EXCHANGE = new FanoutExchange(GameServerUpdatedEvent.NAME_EXCHANGE, false, true);
+    public static final ExchangeSpec SERVER_UPDATED_EXCHANGE = new ExchangeSpec(GameServerUpdatedEvent.NAME_EXCHANGE, false, true);
 
     @Nonnull
-    public static final FanoutExchange SERVER_STARTUP_EXCHANGE = new FanoutExchange(GameServerStartupEvent.NAME_EXCHANGE, false, true);
+    public static final ExchangeSpec SERVER_STARTUP_EXCHANGE = new ExchangeSpec(GameServerStartupEvent.NAME_EXCHANGE, false, true);
 
     @Nonnull
-    public static final FanoutExchange SERVER_SHUTDOWN_EXCHANGE = new FanoutExchange(GameServerShutdownEvent.NAME_EXCHANGE, false, true);
+    public static final ExchangeSpec SERVER_SHUTDOWN_EXCHANGE = new ExchangeSpec(GameServerShutdownEvent.NAME_EXCHANGE, false, true);
 
 }

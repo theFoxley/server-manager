@@ -1,14 +1,18 @@
 package fr.wildya.servermanager.velocity;
 
 import com.google.inject.Inject;
+import com.rabbitmq.client.Channel;
+import com.rabbitmq.client.Connection;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.player.PlayerChooseInitialServerEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.ServerInfo;
-import fr.wildya.servermanager.api.ServerManagerApi;
+import fr.wildya.servermanager.api.ServerManagerHttpClient;
 import fr.wildya.servermanager.common.ServerIdentity;
+import fr.wildya.servermanager.common.configurations.AmqpSupport;
+import fr.wildya.servermanager.common.configurations.ExchangeSpec;
 import fr.wildya.servermanager.common.configurations.JacksonConfiguration;
 import fr.wildya.servermanager.common.events.GameServerChangedEvent;
 import fr.wildya.servermanager.common.events.GameServerShutdownEvent;
@@ -20,19 +24,12 @@ import fr.wildya.servermanager.velocity.listeners.GameServerShutdownEventListene
 import fr.wildya.servermanager.velocity.listeners.GameServerStartupEventListener;
 import jakarta.annotation.Nonnull;
 import org.slf4j.Logger;
-import org.springframework.amqp.core.*;
-import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
-import org.springframework.amqp.rabbit.connection.ConnectionFactory;
-import org.springframework.amqp.rabbit.core.RabbitAdmin;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.amqp.rabbit.listener.AbstractMessageListenerContainer;
-import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer;
-import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
-import org.springframework.web.reactive.function.client.WebClient;
 import tools.jackson.databind.ValueSerializer;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.module.SimpleModule;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,24 +47,25 @@ public class ServerManagerVelocityPlugin {
     private final ProxyServer proxyServer;
 
     @Nonnull
-    private final ConnectionFactory connectionFactory;
+    private final Connection connection;
 
     @Nonnull
-    private final AmqpAdmin amqpAdmin;
+    private final Channel channel;
 
     @Nonnull
-    private final List<SimpleMessageListenerContainer> listenerContainerList = new ArrayList<>();
+    private final List<String> consumerTags = new ArrayList<>();
 
     @Inject
     public ServerManagerVelocityPlugin(@Nonnull final ProxyServer proxyServer, @Nonnull final Logger logger) {
         this.proxyServer = Objects.requireNonNull(proxyServer);
         // TODO CHANGE THIS IN CONFIG.YML OR CONFIG.TOML
-        this.connectionFactory = new CachingConnectionFactory("rabbitmq");
+        this.connection = AmqpSupport.connect("rabbitmq");
 
-        this.amqpAdmin = new RabbitAdmin(connectionFactory);
-
-        final RabbitTemplate template = new RabbitTemplate(connectionFactory);
-
+        try {
+            this.channel = connection.createChannel();
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
 
         final SimpleModule module = new SimpleModule();
         module.addSerializer(ServerIdentity.class, new JacksonConfiguration.ServerIdentitySerializer());
@@ -78,30 +76,38 @@ public class ServerManagerVelocityPlugin {
         final JsonMapper mapper = JsonMapper.builder()
                 .addModule(module)
                 .build();
-        template.setMessageConverter(new JacksonJsonMessageConverter(mapper));
 
-        registerListener(new GameServerStartupEventListener(proxyServer, logger, mapper), new FanoutExchange(GameServerStartupEvent.NAME_EXCHANGE, false, true));
-        registerListener(new GameServerShutdownEventListener(proxyServer, logger, mapper), new FanoutExchange(GameServerShutdownEvent.NAME_EXCHANGE, false, true));
+        registerListener(new GameServerStartupEventListener(proxyServer, logger, mapper)::onMessage, new ExchangeSpec(GameServerStartupEvent.NAME_EXCHANGE, false, true));
+        registerListener(new GameServerShutdownEventListener(proxyServer, logger, mapper)::onMessage, new ExchangeSpec(GameServerShutdownEvent.NAME_EXCHANGE, false, true));
 
-        ServerManagerApi.fetchExistingServers(SERVER_MANAGER_BASE_URL)
-                .doOnNext(gameServer -> {
+        final ServerManagerHttpClient serverManagerHttpClient = new ServerManagerHttpClient(SERVER_MANAGER_BASE_URL);
+
+        serverManagerHttpClient.listServers()
+                .thenAccept(gameServers -> gameServers.forEach(gameServer -> {
                     final ServerIdentity serverIdentity = gameServer.getServerIdentity();
                     proxyServer.registerServer(new ServerInfo(serverIdentity.toString(), new InetSocketAddress(serverIdentity.toString(), MINECRAFT_SERVER_PORT)));
                     logger.info("Registered existing server: {}", serverIdentity);
-                })
-                .doOnComplete(() -> logger.info("Finished registering existing servers from servermanager-server"))
-                .doOnError(throwable -> logger.error("Failed to fetch existing servers from servermanager-server", throwable))
-                .subscribe();
+                }))
+                .whenComplete((unused, throwable) -> {
+                    if (throwable != null) {
+                        logger.error("Failed to fetch existing servers from servermanager-server", throwable);
+                    } else {
+                        logger.info("Finished registering existing servers from servermanager-server");
+                    }
+                });
 
-        final WebClient webClient = WebClient.create(SERVER_MANAGER_BASE_URL);
         WildyaSimpleCommand.registerCommand(proxyServer, new HubCommand(proxyServer));
-        WildyaSimpleCommand.registerCommand(proxyServer, new ServerManagerCommand(webClient));
+        WildyaSimpleCommand.registerCommand(proxyServer, new ServerManagerCommand(serverManagerHttpClient));
     }
 
     @Subscribe
     public void onProxyShutdown(@Nonnull final ProxyShutdownEvent proxyShutdownEvent) {
-        listenerContainerList.forEach(AbstractMessageListenerContainer::stop);
-        listenerContainerList.forEach(AbstractMessageListenerContainer::destroy);
+        try {
+            channel.close();
+            connection.close();
+        } catch (final IOException | java.util.concurrent.TimeoutException e) {
+            throw new UncheckedIOException(new IOException(e));
+        }
     }
 
     @Subscribe
@@ -113,22 +119,14 @@ public class ServerManagerVelocityPlugin {
                 .ifPresent(playerChooseInitialServerEvent::setInitialServer);
     }
 
-    public void registerListener(@Nonnull final MessageListener messageListener, @Nonnull final FanoutExchange fanoutExchange) {
-        final AnonymousQueue anonymousQueue = new AnonymousQueue();
-        final Binding binding = BindingBuilder.bind(anonymousQueue).to(fanoutExchange);
-        amqpAdmin.declareQueue(anonymousQueue);
-        amqpAdmin.declareExchange(fanoutExchange);
-        amqpAdmin.declareBinding(binding);
-
-        final SimpleMessageListenerContainer container = new SimpleMessageListenerContainer();
-        container.setConnectionFactory(connectionFactory);
-
-        container.setQueues(anonymousQueue);
-        container.setMessageListener(messageListener);
-        container.start();
-
-        listenerContainerList.add(container);
+    public void registerListener(@Nonnull final java.util.function.Consumer<byte[]> messageListener, @Nonnull final ExchangeSpec exchangeSpec) {
+        try {
+            final String queueName = AmqpSupport.declareBoundAnonymousQueue(channel, exchangeSpec);
+            final String consumerTag = channel.basicConsume(queueName, true, (tag, delivery) -> messageListener.accept(delivery.getBody()), tag -> {
+            });
+            consumerTags.add(consumerTag);
+        } catch (final IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
-
-
 }

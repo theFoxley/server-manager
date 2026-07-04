@@ -2,15 +2,14 @@ package fr.wildya.servermanager.velocity.commands;
 
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.Player;
+import fr.wildya.servermanager.api.ServerManagerHttpClient;
 import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.commands.HostGameCommand;
-import fr.wildya.servermanager.common.game.server.GameServer;
 import fr.wildya.servermanager.velocity.localization.ServerManagerVelocityBundle;
 import fr.wildya.utils.common.player.UUIDWithName;
 import jakarta.annotation.Nonnull;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.springframework.web.reactive.function.client.WebClient;
 
 import java.util.Collection;
 import java.util.List;
@@ -23,13 +22,13 @@ public class ServerManagerCommand implements WildyaGroupCommand {
     private static final String PERMISSION = "server_manager.command";
 
     @Nonnull
-    private final WebClient webClient;
+    private final ServerManagerHttpClient serverManagerHttpClient;
 
     @Nonnull
     private final Collection<WildyaSimpleCommand> subCommands;
 
-    public ServerManagerCommand(@Nonnull final WebClient webClient) {
-        this.webClient = Objects.requireNonNull(webClient);
+    public ServerManagerCommand(@Nonnull final ServerManagerHttpClient serverManagerHttpClient) {
+        this.serverManagerHttpClient = Objects.requireNonNull(serverManagerHttpClient);
         this.subCommands = List.of(
                 new InspectSubCommand(),
                 new ListSubCommand(),
@@ -92,32 +91,30 @@ public class ServerManagerCommand implements WildyaGroupCommand {
                 return;
             }
 
-            webClient.get()
-                    .uri("/servers/{id}", serverIdentity.toString())
-                    .retrieve()
-                    .bodyToMono(GameServer.class)
-                    .subscribe(
-                            gameServer -> {
-                                source.sendMessage(Component.text(
-                                                ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.header", serverIdentity))
-                                        .color(NamedTextColor.GOLD));
-                                source.sendMessage(Component.text(
-                                        ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.status", gameServer.getGameServerStatus())));
-                                source.sendMessage(Component.text(
-                                        ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.version", gameServer.getMinecraftVersion())));
-                                source.sendMessage(Component.text(
-                                        ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.players", gameServer.getCurrentPlayer(), gameServer.getMaxPlayer())));
-                                source.sendMessage(Component.text(
-                                        ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.heartbeat", gameServer.getLastHeartbeat())));
-                                if (gameServer.getMapName() != null) {
-                                    source.sendMessage(Component.text(
-                                            ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.map", gameServer.getMapName())));
-                                }
-                            },
-                            err -> source.sendMessage(Component.text(
-                                            ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.not_found", serverIdentity))
-                                    .color(NamedTextColor.RED))
-                    );
+            serverManagerHttpClient.getServer(serverIdentity)
+                    .thenAccept(gameServer -> {
+                        source.sendMessage(Component.text(
+                                        ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.header", serverIdentity))
+                                .color(NamedTextColor.GOLD));
+                        source.sendMessage(Component.text(
+                                ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.status", gameServer.getGameServerStatus())));
+                        source.sendMessage(Component.text(
+                                ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.version", gameServer.getMinecraftVersion())));
+                        source.sendMessage(Component.text(
+                                ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.players", gameServer.getCurrentPlayer(), gameServer.getMaxPlayer())));
+                        source.sendMessage(Component.text(
+                                ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.heartbeat", gameServer.getLastHeartbeat())));
+                        if (gameServer.getMapName() != null) {
+                            source.sendMessage(Component.text(
+                                    ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.map", gameServer.getMapName())));
+                        }
+                    })
+                    .exceptionally(err -> {
+                        source.sendMessage(Component.text(
+                                        ServerManagerVelocityBundle.getString(locale, "server_manager.inspect.not_found", serverIdentity))
+                                .color(NamedTextColor.RED));
+                        return null;
+                    });
         }
 
         @Nonnull
@@ -127,14 +124,11 @@ public class ServerManagerCommand implements WildyaGroupCommand {
                 return CompletableFuture.completedFuture(List.of());
             }
             final String prefix = arguments.length == 1 ? arguments[0].toLowerCase() : "";
-            return webClient.get()
-                    .uri("/servers")
-                    .retrieve()
-                    .bodyToFlux(GameServer.class)
-                    .map(gs -> gs.getServerIdentity().toString())
-                    .filter(id -> id.toLowerCase().startsWith(prefix))
-                    .collectList()
-                    .toFuture();
+            return serverManagerHttpClient.listServers()
+                    .thenApply(gameServers -> gameServers.stream()
+                            .map(gs -> gs.getServerIdentity().toString())
+                            .filter(id -> id.toLowerCase().startsWith(prefix))
+                            .toList());
         }
     }
 
@@ -150,23 +144,20 @@ public class ServerManagerCommand implements WildyaGroupCommand {
         public void execute(@Nonnull final CommandSource source, @Nonnull final String[] arguments) {
             final Locale locale = localeOf(source);
 
-            webClient.get()
-                    .uri("/servers")
-                    .retrieve()
-                    .bodyToFlux(GameServer.class)
-                    .collectList()
-                    .subscribe(
-                            servers -> {
-                                source.sendMessage(Component.text(
-                                                ServerManagerVelocityBundle.getString(locale, "server_manager.list.header", servers.size()))
-                                        .color(NamedTextColor.GOLD));
-                                servers.forEach(gs -> source.sendMessage(
-                                        Component.text("- " + gs.getServerIdentity() + " [" + gs.getGameServerStatus() + "]")));
-                            },
-                            err -> source.sendMessage(Component.text(
-                                            ServerManagerVelocityBundle.getString(locale, "server_manager.list.error"))
-                                    .color(NamedTextColor.RED))
-                    );
+            serverManagerHttpClient.listServers()
+                    .thenAccept(servers -> {
+                        source.sendMessage(Component.text(
+                                        ServerManagerVelocityBundle.getString(locale, "server_manager.list.header", servers.size()))
+                                .color(NamedTextColor.GOLD));
+                        servers.forEach(gs -> source.sendMessage(
+                                Component.text("- " + gs.getServerIdentity() + " [" + gs.getGameServerStatus() + "]")));
+                    })
+                    .exceptionally(err -> {
+                        source.sendMessage(Component.text(
+                                        ServerManagerVelocityBundle.getString(locale, "server_manager.list.error"))
+                                .color(NamedTextColor.RED));
+                        return null;
+                    });
         }
     }
 
@@ -195,19 +186,16 @@ public class ServerManagerCommand implements WildyaGroupCommand {
             final UUIDWithName hostUUIDWithName = new UUIDWithName(player.getUniqueId(), player.getUsername());
             final HostGameCommand hostGameCommand = new HostGameCommand(hostUUIDWithName, gameImageName);
 
-            webClient.post()
-                    .uri("/servers")
-                    .bodyValue(hostGameCommand)
-                    .retrieve()
-                    .bodyToMono(ServerIdentity.class)
-                    .subscribe(
-                            serverIdentity -> source.sendMessage(Component.text(
-                                            ServerManagerVelocityBundle.getString(locale, "server_manager.run.started", serverIdentity))
-                                    .color(NamedTextColor.GREEN)),
-                            err -> source.sendMessage(Component.text(
-                                            ServerManagerVelocityBundle.getString(locale, "server_manager.run.error", err.getMessage()))
-                                    .color(NamedTextColor.RED))
-                    );
+            serverManagerHttpClient.hostGame(hostGameCommand)
+                    .thenAccept(serverIdentity -> source.sendMessage(Component.text(
+                                    ServerManagerVelocityBundle.getString(locale, "server_manager.run.started", serverIdentity))
+                            .color(NamedTextColor.GREEN)))
+                    .exceptionally(err -> {
+                        source.sendMessage(Component.text(
+                                        ServerManagerVelocityBundle.getString(locale, "server_manager.run.error", err.getMessage()))
+                                .color(NamedTextColor.RED));
+                        return null;
+                    });
         }
     }
 }

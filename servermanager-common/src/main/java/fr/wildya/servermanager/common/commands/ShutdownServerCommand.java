@@ -1,8 +1,8 @@
 package fr.wildya.servermanager.common.commands;
 
 import fr.wildya.servermanager.common.ServerIdentity;
+import fr.wildya.servermanager.common.configurations.ExchangeSpec;
 import jakarta.annotation.Nonnull;
-import org.springframework.amqp.core.FanoutExchange;
 
 import java.util.Objects;
 
@@ -19,7 +19,7 @@ public record ShutdownServerCommand(
     private static final String SHUTDOWN_SERVER_EXCHANGE_NAME = "shutdown_server.fanout";
 
     @Nonnull
-    public static final FanoutExchange SHUTDOWN_SERVER_EXCHANGE = new FanoutExchange(ShutdownServerCommand.SHUTDOWN_SERVER_EXCHANGE_NAME, false, true);
+    public static final ExchangeSpec SHUTDOWN_SERVER_EXCHANGE = new ExchangeSpec(ShutdownServerCommand.SHUTDOWN_SERVER_EXCHANGE_NAME, false, true);
 
     public ShutdownServerCommand {
         Objects.requireNonNull(serverIdentity);

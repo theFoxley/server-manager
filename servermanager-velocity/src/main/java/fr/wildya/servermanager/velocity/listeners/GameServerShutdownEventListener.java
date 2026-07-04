@@ -6,12 +6,10 @@ import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.events.GameServerShutdownEvent;
 import jakarta.annotation.Nonnull;
 import org.slf4j.Logger;
-import org.springframework.amqp.core.Message;
-import org.springframework.amqp.core.MessageListener;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-public class GameServerShutdownEventListener implements MessageListener {
+public class GameServerShutdownEventListener {
 
     @Nonnull
     private final ProxyServer proxyServer;
@@ -28,11 +26,10 @@ public class GameServerShutdownEventListener implements MessageListener {
         this.objectMapper = objectMapper;
     }
 
-    @Override
-    public void onMessage(Message message) {
+    public void onMessage(byte[] body) {
         logger.info("Received a message from the server");
         try {
-            final GameServerShutdownEvent gameServerShutdownEvent = objectMapper.readValue(message.getBody(), GameServerShutdownEvent.class);
+            final GameServerShutdownEvent gameServerShutdownEvent = objectMapper.readValue(body, GameServerShutdownEvent.class);
             final ServerIdentity serverIdentity = gameServerShutdownEvent.serverIdentity();
             proxyServer.getServer(serverIdentity.toString()).map(RegisteredServer::getServerInfo).ifPresent(proxyServer::unregisterServer);
             logger.info("Unregistered server, {}", serverIdentity);

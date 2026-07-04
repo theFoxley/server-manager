@@ -117,7 +117,7 @@ public class GameServerService {
         getGameServer(serverIdentity).ifPresent(gameServer -> {
             property.setProperty(gameServer, value);
             rabbitTemplate.convertAndSend(
-                    AMQPConstants.SERVER_UPDATED_EXCHANGE.getName(),
+                    AMQPConstants.SERVER_UPDATED_EXCHANGE.name(),
                     "",
                     new GameServerUpdatedEvent(serverIdentity, gameServer)
             );
@@ -191,7 +191,7 @@ public class GameServerService {
     @PreDestroy
     public void onShutdown() {
         serverIdentityGameServerMap.values().forEach(
-                gameServer -> rabbitTemplate.convertAndSend(ShutdownServerCommand.SHUTDOWN_SERVER_EXCHANGE.getName(), "", new ShutdownServerCommand(gameServer.getServerIdentity(), "Game service shuting down"))
+                gameServer -> rabbitTemplate.convertAndSend(ShutdownServerCommand.SHUTDOWN_SERVER_EXCHANGE.name(), "", new ShutdownServerCommand(gameServer.getServerIdentity(), "Game service shuting down"))
         );
     }
 }

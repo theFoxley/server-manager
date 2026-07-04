@@ -1,6 +1,5 @@
 package fr.wildya.servermanager.server.gameserver;
 
-import fr.wildya.servermanager.common.IServerManagerController;
 import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.commands.HostGameCommand;
 import fr.wildya.servermanager.common.game.server.GameServer;
@@ -16,7 +15,7 @@ import java.util.concurrent.CompletableFuture;
 
 @RestController
 @RequestMapping("/servers")
-public class GameServerController implements IServerManagerController {
+public class GameServerController {
 
     @Nonnull
     private final GameServerService gameServerService;

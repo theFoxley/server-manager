@@ -3,24 +3,21 @@ package fr.wildya.servermanager.api.listeners;
 import fr.wildya.servermanager.common.ServerIdentity;
 import fr.wildya.servermanager.common.events.HostGameResponse;
 import jakarta.annotation.Nonnull;
-import org.springframework.amqp.core.Message;
-import org.springframework.amqp.core.MessageListener;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.UUID;
 
-public class HostGameRespondedListener implements MessageListener {
+public class HostGameRespondedListener {
 
     @Nonnull
-    private final RabbitTemplate rabbitTemplate;
+    private final JsonMapper objectMapper;
 
-    public HostGameRespondedListener(@Nonnull final RabbitTemplate rabbitTemplate) {
-        this.rabbitTemplate = rabbitTemplate;
+    public HostGameRespondedListener(@Nonnull final JsonMapper objectMapper) {
+        this.objectMapper = objectMapper;
     }
 
-    @Override
-    public void onMessage(@Nonnull final Message message) {
-        final Object o = rabbitTemplate.getMessageConverter().fromMessage(message);
+    public void onMessage(@Nonnull final byte[] body) {
+        final HostGameResponse o = objectMapper.readValue(body, HostGameResponse.class);
         if (o instanceof HostGameResponse(
                 HostGameResponse.EnumResponseType responseType, UUID minecraftId, ServerIdentity serverIdentity
         )) {

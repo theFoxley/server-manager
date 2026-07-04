@@ -2,8 +2,6 @@ package fr.wildya.servermanager.server.configurations;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import fr.wildya.servermanager.common.ServerIdentity;
-import fr.wildya.servermanager.common.commands.ShutdownServerCommand;
-import fr.wildya.servermanager.common.configurations.AMQPConstants;
 import fr.wildya.servermanager.common.configurations.JacksonConfiguration;
 import fr.wildya.servermanager.common.events.GameServerChangedEvent;
 import jakarta.annotation.Nonnull;
@@ -72,7 +70,7 @@ public class AMQPConfiguration {
         return new Declarables(
                 AMQPConstants.SERVER_START_COMMAND_QUEUE,
                 AMQPConstants.HOST_GAME_RESPONDED_EXCHANGE,
-                ShutdownServerCommand.SHUTDOWN_SERVER_EXCHANGE,
+                AMQPConstants.SHUTDOWN_SERVER_EXCHANGE,
                 AMQPConstants.SERVER_CHANGED_EXCHANGE,
                 AMQPConstants.SERVER_UPDATED_EXCHANGE,
                 AMQPConstants.SERVER_STARTUP_EXCHANGE,
