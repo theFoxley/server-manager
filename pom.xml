@@ -35,11 +35,7 @@
     <repositories>
         <repository>
             <id>wildya-nexus</id>
-            <url>https://nexus.wildya.fr/repository/wildya-releases/</url>
-        </repository>
-        <repository>
-            <id>wildya-nexus</id>
-            <url>https://nexus.wildya.fr/repository/wildya-snapshots/</url>
+            <url>https://nexus.wildya.fr/repository/maven-public/</url>
         </repository>
     </repositories>
 
