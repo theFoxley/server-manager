@@ -9,7 +9,9 @@ WORKDIR /work
 
 COPY . .
 
-RUN mvn -pl servermanager-server -am clean package -DskipTests
+# maven_settings secret provides ~/.m2/settings.xml with wildya-nexus credentials
+RUN --mount=type=secret,id=maven_settings,target=/root/.m2/settings.xml \
+    mvn -pl servermanager-server -am clean package -DskipTests --no-transfer-progress -B
 
 FROM runner-base AS runner
 WORKDIR /app
