@@ -91,6 +91,10 @@
                                     <pattern>fr.wildya.servermanager.api</pattern>
                                     <shadedPattern>fr.wildya.servermanager.velocity.shaded.api</shadedPattern>
                                 </relocation>
+                                <relocation>
+                                    <pattern>fr.wildya.utils</pattern>
+                                    <shadedPattern>fr.wildya.servermanager.velocity.shaded.utils</shadedPattern>
+                                </relocation>
                             </relocations>
                             <filters>
                                 <filter>
